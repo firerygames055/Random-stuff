@@ -1,5 +1,5 @@
-local rawUrl = "https://githubusercontent.com"
-local fileName = "cease spawn light tint.mp3"
+local rawUrl = "https://github.com/firerygames055/Random-stuff/raw/refs/heads/main/Cease_lights.mp3.mpeg"
+local fileName = "cease spawn light tint.mpeg"
 
 -- Download the raw audio bytes from GitHub and save locally
 local audioData = game:HttpGet(rawUrl)
