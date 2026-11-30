@@ -1,18 +1,3 @@
-local rawUrl = "https://github.com/firerygames055/Random-stuff/raw/refs/heads/main/Cease_lights.mp3.mpeg"
-local fileName = "cease spawn light tint.mpeg"
-
--- Download the raw audio bytes from GitHub and save locally
-local audioData = game:HttpGet(rawUrl)
-writefile(fileName, audioData)
-
--- Create a Sound instance and play it using the custom asset path
-local sound = Instance.new("Sound")
-sound.SoundId = getcustomasset(fileName)
-sound.Volume = 1
-sound.Parent = workspace
-
-sound:Play()
-
 ---====== Load spawner ======---
 local spawner = loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Doors/Entity%20Spawner/V2/Source.lua"))()
 
@@ -74,7 +59,23 @@ entity:SetCallback("OnSpawned", function()
 		end
 	end
 
-	-- === BẮT ĐẦU KIỂM TRA DI CHUYỂN CHUẨN XÁC === --
+---====== light tint sound ======---
+local rawUrl = "https://github.com/firerygames055/Random-stuff/raw/refs/heads/main/Cease_lights.mp3.mpeg"
+local fileName = "cease spawn light tint.mpeg"
+
+-- Download the raw audio bytes from GitHub and save locally
+local audioData = game:HttpGet(rawUrl)
+writefile(fileName, audioData)
+
+-- Create a Sound instance and play it using the custom asset path
+local sound = Instance.new("Sound")
+sound.SoundId = getcustomasset(fileName)
+sound.Volume = 1
+sound.Parent = workspace
+
+sound:Play()
+
+	-- === Start precision  movement check === --
 	local Players = game:GetService("Players")
 	local RunService = game:GetService("RunService")
 
