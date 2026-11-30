@@ -1,4 +1,4 @@
-local Spawner = loadstring(game:HttpGet("https://githubusercontent.com"))()
+local Spawner = loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Random-stuff/refs/heads/main/OldSpawner.lua"))()
 
 ---====== Create entity ======---
 
