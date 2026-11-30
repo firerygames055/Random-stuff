@@ -23,8 +23,8 @@ return {
     Jumpscare = {
         false,
         {
-            Image1 = "rbxassetid://10483855823",
-            Image2 = "rbxassetid://10483999903",
+            Image1 = "rbxassetid://0",
+            Image2 = "rbxassetid://0",
             Shake = true,
             Sound1 = {10483790459, { Volume = 0.5 }},
             Sound2 = {10483837590, { Volume = 0.5 }},
