@@ -1,3 +1,10 @@
+--[[
+    DOORS Old Entity Spawner
+    Originally made by RegularVynixu
+    Modified by thelostw3r
+    Fixed & maintained by firerygames055
+]]
+
 -- Services
 
 local Players = game:GetService("Players")
