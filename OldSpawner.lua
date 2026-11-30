@@ -2,7 +2,7 @@
     DOORS Old Entity Spawner
     Originally made by RegularVynixu
     Modified by thelostw3r
-    Fixed & maintained by firerygames055
+    Fixed & maintained by noob_playzz (firerygames055_
 ]]
 
 -- Services
