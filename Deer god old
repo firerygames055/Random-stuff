@@ -1,12 +1,122 @@
---[[
- .____                  ________ ___.    _____                           __                
- |    |    __ _______   \_____  \\_ |___/ ____\_ __  ______ ____ _____ _/  |_  ___________ 
- |    |   |  |  \__  \   /   |   \| __ \   __\  |  \/  ___// ___\\__  \\   __\/  _ \_  __ \
- |    |___|  |  // __ \_/    |    \ \_\ \  | |  |  /\___ \\  \___ / __ \|  | (  <_> )  | \/
- |_______ \____/(____  /\_______  /___  /__| |____//____  >\___  >____  /__|  \____/|__|   
-         \/          \/         \/    \/                \/     \/     \/                   
-          \_Welcome to LuaObfuscator.com   (Alpha 0.10.9) ~  Much Love, Ferib 
+---====== load spawner ======---
 
-]]--
+local Spawner = loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Random-stuff/refs/heads/main/OldSpawner.lua"))()
 
-local v0=loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Random-stuff/rasefs/heads/main/OldSpawner.lua"))();local v1=v0.createEntity({CustomName="Deer god",Model="rbxsetid://12262883448",Speed=59 -34 ,DelayTime=0 -0 ,HeightOffset=0 + 0 ,CanKill=true,KillRange=286 -186 ,BreakLights=true,BackwardsMovement=false,FlickerLights={true,68 -38 },Cycles={Min=1 + 0 ,Max=1 + 0 ,WaitTime=0 + 0 },CamShake={false,{5 + 0 ,15,1270.1 -(226 + 1044) ,118 -(32 + 85) },384 -284 },Jumpscare={true,{Image1="rbxassetid://0",Image2="rbxassetid://0",Shake=true,Sound1={11034572597 -550782138 ,{Volume=430.5 -(44 + 386) }},Sound2={116280773694564 + 1465245428 ,{Volume=0.5}},Flashing={true,Color3.fromRGB(87 -50 ,43 -19 ,161 -73 )},Tease={false,Min=181 -(67 + 113) ,Max=3 + 0 }}},CustomDialog={"You died a rare entity known as deer god","Closets don't work so try running","It'a form is also incomprehensible to the human eye","So avoid eye contact"}});v1.Debug.OnEntitySpawned=function() task.spawn(function() local v10="https://github.com/thelostw3r/ScriptsForMyModes/raw/refs/heads/main/Followed.mp3";local v11="deer_god_ambience.mp3";local v12=game:HttpGet(v10);writefile(v11,v12);local v13=Instance.new("Sound");v13.SoundId=getcustomasset(v11);v13.Volume=1;v13.Parent=workspace;v13:Play();end);end;v1.Debug.OnEntityDespawned=function() task.spawn(function() local v17=952 -(802 + 150) ;local v18;while true do if (v17==(2 -1)) then if  not v18 then warn("[Audio] No deer_god_ambience sound found in workspace.");end break;end if (v17==0) then v18=false;for v19,v20 in ipairs(workspace:GetDescendants()) do if (v20:IsA("Sound") and (v20.Name=="deer_god_ambience.mp3")) then local v21=0;while true do if (v21==(0 -0)) then v20:Stop();v20:Destroy();v21=1;end if (v21==(1 + 0)) then v18=true;break;end end end end v17=1;end end end);end;v1.Debug.OnEntityStartMoving=function() print("Entity started moving!");end;v1.Debug.OnEntityFinishedRebound=function() print("Entity finished a rebound!");end;v1.Debug.OnEntityEnteredRoom=function(v9) print("Entity entered room:",v9.Name);end;v1.Debug.OnLookAtEntity=function() print("Player looked at entity!");end;v1.Debug.OnDeath=function() print("Player died to entity!");end;v0.runEntity(v1);
+---====== Create entity ======---
+
+local entity = Spawner.createEntity({
+    CustomName = "Deer god", -- Name shown on death screen
+    Model = "rbxassetid://12262883448", -- GitHub .rbxm link or rbxassetid
+    Speed = 25, -- 100 = normal Rush speed
+    DelayTime = 0, -- Seconds before it starts moving
+    HeightOffset = 0, -- Raise or lower the model vertically
+    CanKill = true, -- Set to false for harmless/hallucination entities
+    KillRange = 100, -- Studs away it can kill you
+    BreakLights = true, -- Shatters lights in rooms it passes through
+    BackwardsMovement = false, -- true = spawns in front and rushes backward
+    FlickerLights = {
+        true, -- Enabled
+        30 -- Flicker duration (seconds)
+    },
+    Cycles = {
+        Min = 1, -- Minimum rebounds (1 = single pass like Rush)
+        Max = 1, -- Maximum rebounds (set higher like 2-6 for Ambush-style)
+        WaitTime = 0 -- Pause time between rebounds (seconds)
+    },
+    CamShake = {
+        false, -- Enabled
+        {5, 15, 0.1, 1}, -- {Magnitude, Roughness, FadeIn, FadeOut} (don't change if you don't know)
+        100 -- Max distance in studs to feel camera shake
+    },
+    Jumpscare = {
+        true, -- Enabled (set to true if you want a custom jumpscare)
+        {
+            Image1 = "rbxassetid://0", -- Tease face image
+            Image2 = "rbxassetid://0", -- Jumpscare face image
+            Shake = true, -- Shake face during jumpscare
+            Sound1 = {
+                10483790459, -- Tease sound ID
+                { Volume = 0.5 }
+            },
+            Sound2 = {
+                116282238939992, -- Jumpscare scream sound ID
+                { Volume = 0.5 }
+            },
+            Flashing = {
+                true, -- Flash background color
+                Color3.fromRGB(37, 24, 88) -- Flash color
+            },
+            Tease = {
+                false, -- Grow image before jumpscare
+                Min = 1,
+                Max = 3
+            }
+        }
+    },
+    CustomDialog = {
+        "You died a rare entity known as deer god",
+        "Closets don't work so try running",
+        "It'a form is also incomprehensible to the human eye",
+        "So avoid eye contact"
+    }
+})
+
+---====== Debug Events (Optional) ======---
+
+entity.Debug.OnEntitySpawned = function()
+    task.spawn(function()
+        local rawUrl = "https://github.com/thelostw3r/ScriptsForMyModes/raw/refs/heads/main/Followed.mp3"
+    local fileName = "deer_god_ambience.mp3"
+    
+    -- Download the raw audio bytes from GitHub and save locally
+    local audioData = game:HttpGet(rawUrl)
+    writefile(fileName, audioData)
+    
+    -- Create a Sound instance and play it using the custom asset path
+    local sound = Instance.new("Sound")
+    sound.SoundId = getcustomasset(fileName)
+    sound.Volume = 1
+    sound.Parent = workspace
+    
+    sound:Play()
+    end)
+end
+
+entity.Debug.OnEntityDespawned = function()
+    task.spawn(function()
+        local found = false
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if obj:IsA("Sound") and obj.Name == "deer_god_ambience.mp3" then
+                obj:Stop()
+                obj:Destroy()
+                found = true
+            end
+        end
+        if not found then
+            warn("[Audio] No deer_god_ambience sound found in workspace.")
+        end
+    end)
+end
+entity.Debug.OnEntityStartMoving = function()
+    print("Entity started moving!")
+end
+
+entity.Debug.OnEntityFinishedRebound = function()
+    print("Entity finished a rebound!")
+end
+
+entity.Debug.OnEntityEnteredRoom = function(room)
+    print("Entity entered room:", room.Name)
+end
+
+entity.Debug.OnLookAtEntity = function()
+    print("Player looked at entity!")
+end
+
+entity.Debug.OnDeath = function()
+    print("Player died to entity!")
+end
+
+---====== Run entity ======---
+
+Spawner.runEntity(entity)
