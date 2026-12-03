@@ -37,16 +37,33 @@ local entity = spawner.Create({
 		Hints = {
 			"You died to cease.",
 			"When cease is coming, The lights turn blue!",
-      "Don't move when cease is coming.."
+            "Halt your movement and it won't detect you",
+            "If you don't stop moving when he arrives he will kill you",
+            "Good luck"
 		},
 		Cause = "Cease"
 	}
 })
 
----====== On Spawn ======---
+---====== Advanced entity debugging (optional) ======---
 entity:SetCallback("OnSpawned", function()
-	print("Cease đã xuất hiện")
-
+	task.spawn(function()
+		local rawUrl = "https://github.com/firerygames055/Random-stuff/raw/refs/heads/main/Cease_lights.mp3.mpeg"
+	local fileName = "cease spawn light tint.mpeg"
+	
+	-- Download the raw audio bytes from GitHub and save locally
+	local audioData = game:HttpGet(rawUrl)
+	writefile(fileName, audioData)
+	
+	-- Create a Sound instance and play it using the custom asset path
+	local sound = Instance.new("Sound")
+	sound.SoundId = getcustomasset(fileName)
+	sound.Volume = 1
+	sound.Parent = workspace
+	
+	sound:Play()
+	end)
+	
 	local TweenService = game:GetService("TweenService")
 	local Tweeninfo = TweenInfo.new(4, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
 	local spawnColor = {Color = Color3.new(0, 0, 255)}
@@ -59,27 +76,11 @@ entity:SetCallback("OnSpawned", function()
 		end
 	end
 
----====== light tint sound ======---
-local rawUrl = "https://github.com/firerygames055/Random-stuff/raw/refs/heads/main/Cease_lights.mp3.mpeg"
-local fileName = "cease spawn light tint.mpeg"
-
--- Download the raw audio bytes from GitHub and save locally
-local audioData = game:HttpGet(rawUrl)
-writefile(fileName, audioData)
-
--- Create a Sound instance and play it using the custom asset path
-local sound = Instance.new("Sound")
-sound.SoundId = getcustomasset(fileName)
-sound.Volume = 1
-sound.Parent = workspace
-
-sound:Play()
-
-	-- === Start precision  movement check === --
+	-- === Begin examination of accuracy === --
 	local Players = game:GetService("Players")
 	local RunService = game:GetService("RunService")
 
-	-- đảm bảo Cease chính xác có model
+	-- ensure Cease has the correct model
 	repeat task.wait() until entity.Model
 	local ceaseModel = entity.Model
 
@@ -106,16 +107,16 @@ sound:Play()
 
 				if rayResult and rayResult.Instance and rayResult.Instance:IsDescendantOf(chr) then
 
-					-- KIỂM TRA DI CHUYỂN CHUẨN
+					-- Standard movement check
 					local isMovingByInput = humanoid.MoveDirection.Magnitude > 0.1
 					local isMovingByVelocity = hrp.AssemblyLinearVelocity.Magnitude > 2
 
-					-- Chỉ giết khi cả hai đều đúng
+					-- Kill only when both are correct
 					if isMovingByInput and isMovingByVelocity then
 						humanoid.Health = 0
 						print(player.Name .. " bị Cease giết vì di chuyển!")
 
-						-- đánh dấu nguyên nhân chết
+						-- Indicate the cause of death
 						local statsFolder = game.ReplicatedStorage:FindFirstChild("GameStats")
 						if statsFolder then
 							local playerStats = statsFolder:FindFirstChild("Player_" .. player.Name)
@@ -131,29 +132,30 @@ sound:Play()
 
 	---====== On Despawn ======---
 	entity:SetCallback("OnDespawned", function()
-		print("Cease đã biến mất")
+		print("Cease has despawned")
 
 		if raycastLoop then
 			raycastLoop:Disconnect()
 		end
 
-		-- Hiệu ứng ánh sáng khi biến mất
-		local Tweeninfo2 = TweenInfo.new(4, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
-		local despawnColor = {Color = Color3.new(1, 0, 1)}
-
-		for _, v in pairs(workspace.CurrentRooms[game.ReplicatedStorage.GameData.LatestRoom.Value]:GetDescendants()) do
-			if v:IsA("Light") then
-				TweenService:Create(v, Tweeninfo2, despawnColor):Play()
-			elseif v.Parent and v.Parent.Name == "LightFixture" then
-				TweenService:Create(v.Parent, Tweeninfo2, despawnColor):Play()
-			end
-		end
+		-- Light effect upon disappearing
+        local TweenService = game:GetService("TweenService")
+        local Tweeninfo = TweenInfo.new(4, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
+        local spawnColor = {Color = Color3.new(0, 0, 255)}
+    
+        for _, v in pairs(workspace.CurrentRooms[game.ReplicatedStorage.GameData.LatestRoom.Value]:GetDescendants()) do
+            if v:IsA("Light") then
+                TweenService:Create(v, Tweeninfo, spawnColor):Play()
+            elseif v.Parent and v.Parent.Name == "LightFixture" then
+                TweenService:Create(v.Parent, Tweeninfo, spawnColor):Play()
+            end
+        end
 
 		-- Achievement
-		local achievementGiver = loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Doors/Custom%20Achievements/Source.lua"))()
+		local achievementGiver = loadstring(game:HttpGet("https://raw.githubusercontent.com/Idk-lol2/a-60aa/refs/heads/main/fix%20bage.txt"))()
 		achievementGiver({
 			Title = "Get out of the way",
-			Desc = "Where is it?",
+			Desc = "Halt!",
 			Reason = "Encounter Cease",
 			Image = "rbxassetid://104367200417966"
 		})
@@ -163,9 +165,9 @@ end)
 ---====== Damage Callback ======---
 entity:SetCallback("OnDamagePlayer", function(newHealth)
 	if newHealth == 0 then
-		print("Cease đã giết người chơi")
+		print("Cease killed the player")
 	else
-		print("Cease gây sát thương")
+		print("Cease dealt damage")
 	end
 end)
 
