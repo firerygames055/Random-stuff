@@ -1,3 +1,4 @@
+game.ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
 -- ============================================================
 -- LOAD THE SPAWNER FIRST
 -- ============================================================
