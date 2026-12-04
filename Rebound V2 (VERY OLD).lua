@@ -51,7 +51,7 @@ local entityConfig = {
     -- ===== MOVEMENT =====
     Speed = 100,                  -- Internally scaled by StaticRushSpeed/100 (60/100 = ×0.6)
     DelayTime = 7,                -- Seconds to wait before movement starts
-    BackwardsMovement = false,    -- true = spawn at last node and move backwards
+    BackwardsMovement = true,    -- true = spawn at last node and move backwards
     Cycles = {
         Min = 1,                  -- Minimum back-and-forth passes
         Max = 1,                  -- Maximum back-and-forth passes
