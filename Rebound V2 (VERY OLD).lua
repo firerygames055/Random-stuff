@@ -44,7 +44,7 @@ local Spawner = loadstring(game:HttpGet(
 local entityConfig = {
 
     -- ===== MODEL / IDENTITY =====
-    Model = "rbxassetid://11921025813",            -- Asset name/id string OR a Model Instance
+    Model = "rbxassetid://87802222611160",            -- Asset name/id string OR a Model Instance
     CustomName = "Rebound",          -- Optional rename of the cloned model (nil = keep original)
     HeightOffset = 0,             -- Vertical offset when placed on nodes
 
