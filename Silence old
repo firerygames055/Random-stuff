@@ -1,0 +1,98 @@
+---====== wait command ======---
+task.wait(190)
+---====== load spawner ======---
+
+local Spawner = loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/OldSpawner/refs/heads/main/OldSpawner.lua"))()
+
+---====== Create entity ======---
+
+local entity = Spawner.createEntity({
+    CustomName = "Silence old", -- Name shown on death screen
+    Model = "rbxassetid://11535812658", -- GitHub .rbxm link or rbxassetid
+    Speed = 20, -- 100 = normal Rush speed
+    DelayTime = 0, -- Seconds before it starts moving
+    HeightOffset = 0, -- Raise or lower the model vertically
+    CanKill = true, -- Set to false for harmless/hallucination entities
+    KillRange = 100, -- Studs away it can kill you
+    BreakLights = true, -- Shatters lights in rooms it passes through
+    BackwardsMovement = false, -- true = spawns in front and rushes backward
+    FlickerLights = {
+        false, -- Enabled
+        7 -- Flicker duration (seconds)
+    },
+    Cycles = {
+        Min = 1, -- Minimum rebounds (1 = single pass like Rush)
+        Max = 1, -- Maximum rebounds (set higher like 2-6 for Ambush-style)
+        WaitTime = 0 -- Pause time between rebounds (seconds)
+    },
+    CamShake = {
+        false, -- Enabled
+        {0, 15, 0.1, 1}, -- {Magnitude, Roughness, FadeIn, FadeOut} (don't change if you don't know)
+        100 -- Max distance in studs to feel camera shake
+    },
+    Jumpscare = {
+        true, -- Enabled (set to true if you want a custom jumpscare)
+        {
+            Image1 = "rbxassetid://0", -- Tease face image
+            Image2 = "rbxassetid://0", -- Jumpscare face image
+            Shake = true, -- Shake face during jumpscare
+            Sound1 = {
+                10483790459, -- Tease sound ID
+                { Volume = 0.5 }
+            },
+            Sound2 = {
+                116282238939992, -- Jumpscare scream sound ID
+                { Volume = 0.5 }
+            },
+            Flashing = {
+                true, -- Flash background color
+                Color3.fromRGB(37, 24, 88) -- Flash color
+            },
+            Tease = {
+                false, -- Grow image before jumpscare
+                Min = 1,
+                Max = 3
+            }
+        }
+    },
+    CustomDialog = {
+        "You died to an entity known as Silence",
+        "It'slow but hard to here!",
+        "Stay as silent as possible to hear it",
+        "Good luck next time!"
+    }
+})
+
+---====== Debug Events (Optional) ======---
+
+entity.Debug.OnEntitySpawned = function()
+    print("Entity spawned!")
+end
+
+entity.Debug.OnEntityDespawned = function()
+    print("Entity despawned!")
+end
+
+entity.Debug.OnEntityStartMoving = function()
+    print("Entity started moving!")
+end
+
+entity.Debug.OnEntityFinishedRebound = function()
+    print("Entity finished a rebound!")
+end
+
+entity.Debug.OnEntityEnteredRoom = function(room)
+    print("Entity entered room:", room.Name)
+end
+
+entity.Debug.OnLookAtEntity = function()
+    print("Player looked at entity!")
+end
+
+entity.Debug.OnDeath = function()
+    print("Player died to entity!")
+end
+
+---====== Run entity ======---
+
+Spawner.runEntity(entity)
