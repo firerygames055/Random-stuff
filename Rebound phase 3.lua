@@ -88,7 +88,7 @@ if entity then
         print("[Entity] Finished a rebound/cycle")
     end
     entity.Debug.OnEntityDespawned = function()
-        print("[Entity] Despawned")
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Random-stuff/refs/heads/main/Rebound%20phase%204.lua"))()
     end
 ---====== Run entity ======---
     Spawner.runEntity(entity)
