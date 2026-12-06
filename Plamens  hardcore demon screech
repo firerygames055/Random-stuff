@@ -1,0 +1,59 @@
+-- Spawns a Screech That is Customizable! Example:
+Screech = loadstring(game:HttpGet('https://github.com/MuhXd/DoorSuff/blob/main/ScreechSpawner/TheCode.lua?raw=true'))()
+
+
+ExampleScreech = Screech.createEntity{
+    Model="rbxassetid://103920330207040",
+    Hurts = true,
+}
+
+-----[[ Advanced Settings ]]-----
+ExampleScreech.Debug.Spawned = function(NameofModel)
+    task.spawn(function()
+		local rawUrl = "https://github.com/reboundplayz/Doors-Fixed-Modes/raw/refs/heads/main/0617.MP3"
+	local fileName = "Demon_screech_warn.mp3"
+	
+	-- Download the raw audio bytes from GitHub and save locally
+	local audioData = game:HttpGet(rawUrl)
+	writefile(fileName, audioData)
+	
+	-- Create a Sound instance and play it using the custom asset path
+	local sound = Instance.new("Sound")
+	sound.SoundId = getcustomasset(fileName)
+	sound.Volume = 1
+	sound.Parent = workspace
+	
+	sound:Play()
+	end)
+end
+
+ExampleScreech.Debug.Looked = function(NameofModel)
+    task.spawn(function()
+    local cue2 = Instance.new("Sound")
+    cue2.Parent = workspace
+    cue2.Name = "Spawn"
+    cue2.SoundId = "rbxassetid://107138620327446"
+    cue2.Volume = 1
+    cue2.PlaybackSpeed = 1
+    cue2.Looped = false
+    cue2:Play()
+end)
+end
+ExampleScreech.Debug.TimeOut = function(NameofModel)
+    task.spawn(function()
+    local cue2 = Instance.new("Sound")
+    cue2.Parent = workspace
+    cue2.Name = "Spawn"
+    cue2.SoundId = "rbxassetid://115721369332402"
+    cue2.Volume = 1
+    cue2.PlaybackSpeed = 1
+    cue2.Looped = false
+    cue2:Play()
+end)
+end
+
+ExampleScreech.Debug.Despawned = function(NameofModel)
+    print("Entity Has Despawned : Model Name ".. NameofModel)
+end
+
+Screech.Run(ExampleScreech)
