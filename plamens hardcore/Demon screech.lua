@@ -32,7 +32,7 @@ DemonScreech.Debug.Looked = function(NameofModel)
     cue2.SoundId = "rbxassetid://107138620327446"
     cue2.Volume = 2
     cue2.PlaybackSpeed = 1
-    cue2.Looped = true
+    cue2.Looped = false
     cue2:Play()
 end
 DemonScreech.Debug.TimeOut = function(NameofModel)
@@ -43,7 +43,7 @@ DemonScreech.Debug.TimeOut = function(NameofModel)
     cue2.SoundId = "rbxassetid://115721369332402"
     cue2.Volume = 2
     cue2.PlaybackSpeed = 1
-    cue2.Looped = true
+    cue2.Looped = false
     cue2:Play()
 end)
 end
