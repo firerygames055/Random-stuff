@@ -1,0 +1,26 @@
+-- Spawns a Screech That is Customizable! Example:
+Screech = loadstring(game:HttpGet('https://github.com/MuhXd/DoorSuff/blob/main/ScreechSpawner/TheCode.lua?raw=true'))()
+
+
+ExampleScreech = Screech.createEntity{
+    Model="https://github.com/MuhXd/DoorSuff/blob/main/ScreechSpawner/ScreechDefault.rbxm?raw=true",
+    Hurts = true,
+}
+
+-----[[ Advanced Settings ]]-----
+ExampleScreech.Debug.Spawned = function(NameofModel)
+    print("Entity Has Spawned : Model Name ", NameofModel)
+end
+
+ExampleScreech.Debug.Looked = function(NameofModel)
+    print("Entity has Been Looked At : Model Name ".. NameofModel)
+end
+ExampleScreech.Debug.TimeOut = function(NameofModel)
+    print("Entity has Not Been Looked At In Time : Model Name ".. NameofModel)
+end
+
+ExampleScreech.Debug.Despawned = function(NameofModel)
+    print("Entity Has Despawned : Model Name ".. NameofModel)
+end
+
+Screech.Run(ExampleScreech)
