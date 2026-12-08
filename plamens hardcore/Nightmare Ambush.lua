@@ -69,7 +69,7 @@ entity.Debug.OnEntitySpawned = function()
     cue1.Parent = workspace
     cue1.Name = "Spawn"
     cue1.SoundId = "rbxassetid://134020218579308"
-    cue1.Volume = 1
+    cue1.Volume = 3
     cue1.PlaybackSpeed = 0.5
     cue1.Looped = false
     cue1:Play()
