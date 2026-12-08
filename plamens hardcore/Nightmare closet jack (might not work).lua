@@ -31,7 +31,7 @@ local function connectClosetJack(wardrobes, room, bool)
     for _, wardrobe in pairs(wardrobes) do
         if not game:GetService("ReplicatedStorage"):FindFirstChild("closetAnim") then 
             local anim = Instance.new("Animation")
-            anim.AnimationId = "rbxassetid://9460435404"
+            anim.AnimationId = "rbxassetid://85929919082612"
             anim.Name="closetAnim"
             anim.Parent=game:GetService("ReplicatedStorage")
         end
