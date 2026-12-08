@@ -34,7 +34,7 @@ end
 --- Entity attack loops
 task.spawn(function()
     while true do
-        task.wait(math.random(50, 150))
+        task.wait(math.random(50, 100))
         game.ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
         s_Load("https://raw.githubusercontent.com/firerygames055/Random-stuff/refs/heads/main/plamens%20hardcore/Demon%20screech.lua")
     end
