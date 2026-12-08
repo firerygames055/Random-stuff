@@ -120,7 +120,7 @@ local EyesActive = true
 
 task.spawn(function()
     while EyesActive do
-        task.wait(0.1)
+        task.wait(1)
 
         local char = player.Character
         local hum = char and char:FindFirstChild("Humanoid")
@@ -134,7 +134,7 @@ task.spawn(function()
 
             -- EYES LOGIC: If looking AT it, take damage
             if dot > 0.45 then
-                hum.Health = math.max(0, hum.Health - 4)
+                hum.Health = math.max(0, hum.Health - 40)
 
                 -- Play your custom downloaded damage noise
                 if customDamageSound.SoundId ~= "" then
