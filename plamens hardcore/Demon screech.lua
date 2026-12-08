@@ -3,7 +3,7 @@ Screech = loadstring(game:HttpGet('https://github.com/MuhXd/DoorSuff/blob/main/S
 
 
 DemonScreech = Screech.createEntity{
-    Model="https://github.com/firerygames055/Random-stuff/raw/refs/heads/main/plamens%20hardcore/Demon%20screech.rbxm",
+    Model="https://github.com/firerygames055/Random-stuff/raw/refs/heads/main/plamens%20hardcore/Demon%20screech%202.rbxm",
     Hurts = true,
 }
 
