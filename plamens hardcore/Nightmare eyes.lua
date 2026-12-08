@@ -120,7 +120,7 @@ local EyesActive = true
 
 task.spawn(function()
     while EyesActive do
-        task.wait(1)
+        task.wait(0.5)
 
         local char = player.Character
         local hum = char and char:FindFirstChild("Humanoid")
