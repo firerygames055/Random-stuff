@@ -45,42 +45,10 @@ or (latestRoom >= 90 and latestRoom <= 100) then
     return
 end
 
---// Load model from GitHub .rbxm (replaces the old rbxassetid:// call)
-local modelUrl = "https://github.com/firerygames055/Random-stuff/raw/refs/heads/main/plamens%20hardcore/Nightmare%20Eyes.rbxm"
-local modelFileName = "EyesModel.rbxm"
-
-if not (writefile and isfile and getcustomasset) then
-    warn("Executor missing writefile/isfile/getcustomasset — cannot load GitHub model.")
-    return
-end
-
--- Download the rbxm if we don't already have it cached
-if not isfile(modelFileName) then
-    local ok, data = pcall(function()
-        return game:HttpGet(modelUrl)
-    end)
-    if not ok or not data or #data == 0 then
-        warn("Failed to download Eyes model from GitHub.")
-        return
-    end
-    writefile(modelFileName, data)
-end
-
--- Convert local file to an asset path GetObjects can consume
-local okAsset, modelAsset = pcall(function()
-    return getcustomasset(modelFileName)
-end)
-if not okAsset or not modelAsset then
-    warn("getcustomasset failed for Eyes model.")
-    return
-end
-
--- Load the model
-local okLoad, assets = pcall(function()
-    return game:GetObjects(modelAsset)
-end)
-if not okLoad or not assets or #assets == 0 then
-    warn("Eyes asset failed to load (GetObjects returned nothing).")
+--// Load asset safely
+local assets = game:GetObjects("rbxassetid://91149449465537")
+if not assets or #assets == 0 then
+    warn("Eyes asset failed to load")
     return
 end
 
@@ -166,7 +134,6 @@ task.spawn(function()
 
             -- EYES LOGIC: If looking AT it, take damage
             if dot > 0.45 then
-                -- 40 HP per second, applied every 0.1s tick (40 * 0.1 = 4)
                 hum.Health = math.max(0, hum.Health - 4)
 
                 -- Play your custom downloaded damage noise
@@ -186,10 +153,10 @@ task.spawn(function()
                     firesignal(
                         deathHint.OnClientEvent,
                         {
-                            "You died to the nightmare eyes",
-                            "This version of eyes is alot more powerfull than the normal eyes",
-                            "Try to avoid looking at it as much as you can",
-                            "Good luck..."
+                            "You died to the Nightmare Eyes",
+                            "They are stronger than The Eyes",
+                            "Try to avoid looking at it as much as possible",
+                            "Good luck"
                         },
                         "Blue"
                     )
