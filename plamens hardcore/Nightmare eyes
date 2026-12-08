@@ -46,7 +46,7 @@ or (latestRoom >= 90 and latestRoom <= 100) then
 end
 
 --// Load asset safely
-local assets = game:GetObjects("rbxassetid://91149449465537")
+local assets = game:GetObjects("rbxassetid://136512539625811")
 if not assets or #assets == 0 then
     warn("Eyes asset failed to load")
     return
