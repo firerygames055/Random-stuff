@@ -1,0 +1,19 @@
+---====== play the first sound =======---
+task.spawn(function()
+    local cue2 = Instance.new("Sound")
+    cue2.Parent = workspace
+    cue2.Name = "Spawn"
+    cue2.SoundId = "rbxassetid://9125712561"
+    cue2.Volume = 1
+    cue2.PlaybackSpeed = 1
+    cue2.Looped = false
+    cue2:Play()
+end)
+---====== first wait command =====---
+            task.wait(14)
+---====== display text ======---
+require(game.Players.LocalPlayer.PlayerGui.MainUI.Initiator.Main_Game).caption("Something is following you",true)
+---====== third wait command ======---
+            task.wait(230)
+---====== activate him entity ======---
+loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Random-stuff/refs/heads/main/Him%20entity.lua"))()
