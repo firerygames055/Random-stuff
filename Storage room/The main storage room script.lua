@@ -1,214 +1,237 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
-local Lighting = game:GetService("Lighting")
+local LocalPlayer = Players.LocalPlayer
 
-local URLS = {
-	StorageDoor = "https://github.com/Anctarus7105/Random-Files/raw/refs/heads/main/Storage%20Door.rbxm",
-	CharredRoom = "https://github.com/Anctarus7105/Storage-Remake/raw/refs/heads/main/CharredRoomFixed.rbxm",
-	AmbientSound = "https://github.com/Anctarus7105/Storage-Remake/raw/refs/heads/main/CharredRoomAmbient.mp3"
-}
+local hasSpawnedCustomRoom = false
 
-local function loadGitHubAsset(url)
-	if LoadCustomInstance then
-		return LoadCustomInstance(url)
-	end
-	local assetId = (getsynasset and getsynasset(url)) or (getcustomasset and getcustomasset(url))
-	return game:GetObjects(assetId)[1]
-end
+local function SetupRoomAndInteractions()
+    if hasSpawnedCustomRoom then return end
 
-local function showCaption(text)
-	local bricks = ReplicatedStorage:FindFirstChild("Bricks")
-	if bricks and bricks:FindFirstChild("Caption") then
-		firesignal(bricks.Caption.OnClientEvent, text)
-	end
-end
+    local latestRoomVal = ReplicatedStorage.GameData.LatestRoom.Value
+    local roomFolder = Workspace:WaitForChild("CurrentRooms"):FindFirstChild(tostring(latestRoomVal))
+    if not roomFolder then return end
 
-local function playSound(soundId, volume, parent)
-	local sound = Instance.new("Sound")
-	sound.Parent = parent or workspace
-	sound.SoundId = soundId
-	sound.Volume = volume or 0.9
-	sound.PlaybackSpeed = 1
-	sound:Play()
-	sound.Ended:Connect(function()
-		sound:Destroy()
-	end)
-	return sound
-end
+    -- ============================================================
+    -- SPAWN THE ROOM
+    -- ============================================================
+    local fakeDoor = roomFolder:FindFirstChild("FakeDoor_Hotel", true)
+    local targetCFrame = fakeDoor and fakeDoor:GetPivot() or CFrame.new(0, 0, 0)
+    if fakeDoor then fakeDoor:Destroy() end
 
--- Fixed CharredRoomPrompts logic
-local function setupCharredRoomPrompts(charredRoom)
-	local folder73 = charredRoom:FindFirstChild("73")
-	local assets = folder73 and folder73:FindFirstChild("Assets")
-	local charredFolder = charredRoom:FindFirstChild("Charred")
-	local toolsFolder = charredRoom:FindFirstChild("Tools_for_script")
+    local url = "https://github.com/Anctarus7105/Storage-Remake/raw/refs/heads/main/CharredRoomFixed.rbxm"
+    local fileName = "CharredRoomFixed.rbxm"
+    writefile(fileName, game:HttpGet(url))
+    
+    local newRoom = game:GetObjects(getcustomasset(fileName))[1]
+    newRoom.Parent = roomFolder
+    newRoom:PivotTo(targetCFrame * CFrame.Angles(0, math.rad(180), 0))
 
-	-- Helper to safely grab a ProximityPrompt inside a nested path
-	local function getPrompt(root, ...)
-		local current = root
-		for _, childName in ipairs({...}) do
-			if not current then return nil end
-			current = current:FindFirstChild(childName)
-		end
-		return current and (current:IsA("ProximityPrompt") and current or current:FindFirstChildWhichIsA("ProximityPrompt", true))
-	end
+    hasSpawnedCustomRoom = true
+    task.wait(0.5)
 
-	local CustomPainting = getPrompt(charredFolder, "CustomPainting")
-	local Painting_VeryBig = getPrompt(charredFolder, "Painting_VeryBig")
-	local Note = getPrompt(charredFolder, "Note", "OldNote")
-	local Burnt = getPrompt(assets, "Burnt")
-	local Painting_Small = getPrompt(assets, "Painting_Small")
-	local CandleCrate = getPrompt(assets, "CandleCrate")
-	local ReallyTextPart = toolsFolder and toolsFolder:FindFirstChild("ReallyTextPart")
-	local FogPart = toolsFolder and toolsFolder:FindFirstChild("FogPart")
+    local CharredRoomlast = roomFolder:FindFirstChild("CharredRoom")
+    if not CharredRoomlast then return warn("[CharredRoom] Model not found") end
 
-	if CustomPainting then
-		CustomPainting.Triggered:Connect(function()
-			showCaption("It emits a strange sound...")
-			playSound("rbxassetid://313948389", 0.9)
-		end)
-	end
+    -- ============================================================
+    -- EXACT PATHS
+    -- ============================================================
+    -- Candle Crate
+    local candlePart = CharredRoomlast:FindFirstChild("73") and CharredRoomlast["73"]:FindFirstChild("Assets") and CharredRoomlast["73"].Assets:FindFirstChild("CandleCrate")
+    local candlePrompt = candlePart and candlePart:FindFirstChild("InteractPrompt", true)
 
-	if Burnt then
-		Burnt.Triggered:Connect(function()
-			showCaption("Its burnt.")
-		end)
-	end
+    -- Burnt, Burnt2, Burnt3
+    local assetsFolder = CharredRoomlast:FindFirstChild("73") and CharredRoomlast["73"]:FindFirstChild("Assets")
+    local burntPrompt = assetsFolder and assetsFolder:FindFirstChild("Burnt") and assetsFolder.Burnt:FindFirstChild("InteractPrompt", true)
+    local burnt2Prompt = assetsFolder and assetsFolder:FindFirstChild("Burnt2") and assetsFolder.Burnt2:FindFirstChild("InteractPrompt", true)
+    local burnt3Prompt = assetsFolder and assetsFolder:FindFirstChild("Burnt3") and assetsFolder.Burnt3:FindFirstChild("InteractPrompt", true)
 
-	if Painting_Small then
-		Painting_Small.Triggered:Connect(function()
-			showCaption("Its a dusty painting.")
-		end)
-	end
+    -- Note
+    local notePrompt
+    for _, d in ipairs(CharredRoomlast:GetDescendants()) do
+        if d:IsA("ProximityPrompt") and d.Parent and d.Parent.Name == "Note" then
+            notePrompt = d
+            break
+        end
+    end
 
-	if Painting_VeryBig then
-		Painting_VeryBig.Triggered:Connect(function()
-			showCaption("Its a dusty painting.")
-		end)
-	end
+    -- Paintings
+    local function findPromptByParent(name)
+        for _, d in ipairs(CharredRoomlast:GetDescendants()) do
+            if d:IsA("ProximityPrompt") and d.Parent and d.Parent.Name == name then return d end
+        end
+    end
 
-	if CandleCrate then
-		CandleCrate.Triggered:Connect(function()
-			showCaption("You search the uncharred box, you find nothing in value but a candle.")
-			task.wait(2.5)
-            task.spawn(function()
+    -- Invisible Parts
+    local fogPart = CharredRoomlast:FindFirstChild("FogPart", true)
+    local textPart = CharredRoomlast:FindFirstChild("ReallyTextPart", true)
+
+    -- Storage Door
+    local storageDoor = CharredRoomlast:FindFirstChild("Charred") and CharredRoomlast.Charred:FindFirstChild("StorageDoor")
+
+    -- ============================================================
+    -- HANDLERS
+    -- ============================================================
+    local function cap(s) firesignal(ReplicatedStorage.Bricks.Caption.OnClientEvent, s) end
+
+    local function onTriggeredCustomPainting()
+        cap("It emits a strange sound...")
+        local s = Instance.new("Sound"); s.Parent = Workspace
+        s.SoundId = "rbxassetid://313948389"; s.Volume = 0.9; s:Play()
+    end
+
+    local function onTriggeredBurnt()
+        cap("Its burnt.")
+    end
+
+    local function onTriggeredPaintingSmall()
+        cap("Its a dusty painting.")
+    end
+
+    local function onTriggeredCandle()
+        cap("You search the uncharred box, you find nothing in value but a candle.")
+        task.wait(2.5)
+        cap("You pick it up and it bursts in blue flame..")
+        
+        -- Load the Guiding Light Candle script safely
+        task.spawn(function()
             loadstring(game:HttpGet("https://raw.githubusercontent.com/Junbbinopro/Guiding-light-candle/refs/heads/main/Candle"))()
+        end)
+        
+        task.wait(2.5)
+        cap("You don't feel safe with this candle.")
+    end
+
+    local function onTriggeredNote()
+        cap("You read the note... it says...")
+        task.wait(2.5)
+        cap("If you reading this i do not endorse leaving this room.")
+        task.wait(2.5)
+        cap("God help you if the lights turn a color.")
+        task.wait(2.5)
+        local s = Instance.new("Sound"); s.Parent = Workspace
+        s.SoundId = "rbxassetid://4288784832"; s.Volume = 1; s:Play()
+        task.wait(1)
+        cap("... what was that?")
+    end
+
+    local function onTriggeredText()
+        cap("The smell of dusty fills your nose.")
+        task.wait(2.5); cap("Something doesn't feel right...")
+        task.wait(2.5); cap("Its so dusty, like a fire broke out..")
+        task.wait(2.5); cap("Maybe i should scavenge and see what i can find..")
+    end
+
+    local function onTriggeredFog()
+        local s = Instance.new("Sound"); s.Parent = Workspace
+        s.SoundId = "rbxassetid://9112775175"; s.Volume = 0.7; s:Play()
+        task.wait(0.6)
+        task.wait(20)
+        cap("Why is it so dark?")
+        
+        -- Wait for player to leave the room, THEN break lights and apply fog
+        ReplicatedStorage.GameData.LatestRoom.Changed:Connect(function()
+            ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
+            
+            firesignal(ReplicatedStorage.Bricks.UseEventModule.OnClientEvent, "breakLights",
+                Workspace.CurrentRooms[ReplicatedStorage.GameData.LatestRoom.Value], 0.416, 60)
+                
+            game.Lighting.FogEnd = 70
+            game.Lighting.FogStart = 20
+            game.Lighting.OutdoorAmbient = Color3.fromRGB(54, 58, 76)
+            
+            -- Reset after the NEXT room so the game doesn't stay black forever
+            ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
+            game.Lighting.FogEnd = 100000
+            game.Lighting.FogStart = 0
+            game.Lighting.OutdoorAmbient = Color3.fromRGB(128, 128, 128) 
+        end)
+    end
+
+    -- ============================================================
+    -- DOOR HANDLER (Guaranteed to work)
+    -- ============================================================
+    if storageDoor then
+        local doorPart = storageDoor:IsA("BasePart") and storageDoor or storageDoor:FindFirstChildWhichIsA("BasePart")
+        
+        if doorPart then
+            local prompt = storageDoor:FindFirstChildWhichIsA("ProximityPrompt", true)
+            
+            if not prompt then
+                prompt = Instance.new("ProximityPrompt")
+                prompt.ActionText = "Open"
+                prompt.ObjectText = "Storage Door"
+                prompt.HoldDuration = 0
+                prompt.MaxActivationDistance = 10
+                prompt.Parent = doorPart
+            end
+
+            prompt.Triggered:Connect(function(player)
+                if player ~= LocalPlayer then return end
+                
+                local s = Instance.new("Sound"); s.Parent = Workspace
+                s.SoundId = "rbxassetid://12222103" 
+                s.Volume = 0.5; s:Play()
+
+                -- Break welds to free the door
+                for _, child in ipairs(doorPart:GetChildren()) do
+                    if child:IsA("Weld") or child:IsA("WeldConstraint") then child:Destroy() end
+                end
+                for _, child in ipairs(storageDoor:GetChildren()) do
+                    if child:IsA("Weld") or child:IsA("WeldConstraint") then child:Destroy() end
+                end
+
+                doorPart.Anchored = false
+                doorPart.CanCollide = false
+                
+                -- Swing open
+                local TweenService = game:GetService("TweenService")
+                local openCFrame = doorPart.CFrame * CFrame.Angles(0, math.rad(-90), 0)
+                TweenService:Create(doorPart, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {CFrame = openCFrame}):Play()
+                
+                task.wait(0.5)
+                for _, part in ipairs(storageDoor:GetDescendants()) do
+                    if part:IsA("BasePart") then part.CanCollide = false end
+                end
             end)
-            task.wait(2.5)
-			showCaption("You pick it up and it bursts in blue flame..")
-			task.wait(2.5)
-			showCaption("You don't feel safe with this candle.")
-		end)
-	end
+        end
+    end
 
-	if Note then
-		Note.Triggered:Connect(function()
-			showCaption("You read the note... it says...")
-			task.wait(2.5)
-			showCaption("If you reading this i do not endorse leaving this room.")
-			task.wait(2.5)
-			showCaption("Your cursed and it's the truth, heck if you do leave")
-			task.wait(2.5)
-            showCaption("God help if the lights break")
-            task.wait(2.5)
-			playSound("rbxassetid://4288784832", 1)
-			task.wait(1)
-			showCaption("... what was that?")
-		end)
-	end
+    -- ============================================================
+    -- CONNECTIONS
+    -- ============================================================
+    local function connect(obj, handler, label)
+        if not obj then return warn("[CharredRoom] MISSING: " .. label) end
+        if obj:IsA("ProximityPrompt") then
+            obj.Triggered:Connect(handler)
+        elseif obj:IsA("BasePart") then
+            local db = false
+            obj.Touched:Connect(function(hit)
+                if db then return end
+                if Players:GetPlayerFromCharacter(hit.Parent) ~= LocalPlayer then return end
+                db = true; handler(); task.wait(1); db = false
+            end)
+        end
+    end
 
-	-- Touch triggers for ReallyTextPart and FogPart
-	local textTriggered = false
-	if ReallyTextPart then
-		ReallyTextPart.Touched:Connect(function(hit)
-			if textTriggered then return end
-			if hit.Parent == Players.LocalPlayer.Character then
-				textTriggered = true
-				showCaption("The smell of dusty fills your nose.")
-				task.wait(2.5)
-				showCaption("Something doesn't feel right...")
-				task.wait(2.5)
-				showCaption("Its so dusty, like a fire broke out..")
-				task.wait(2.5)
-				showCaption("Maybe i should scavenge and see what i can find..")
-			end
-		end)
-	end
+    if candlePrompt then connect(candlePrompt, onTriggeredCandle, "Candle") end
+    if burntPrompt then connect(burntPrompt, onTriggeredBurnt, "Burnt") end
+    if burnt2Prompt then connect(burnt2Prompt, onTriggeredBurnt, "Burnt2") end
+    if burnt3Prompt then connect(burnt3Prompt, onTriggeredBurnt, "Burnt3") end
+    if notePrompt then connect(notePrompt, onTriggeredNote, "Note") end
 
-	local fogTriggered = false
-	if FogPart then
-		FogPart.Touched:Connect(function(hit)
-			if fogTriggered then return end
-			if hit.Parent == Players.LocalPlayer.Character then
-				fogTriggered = true
-				Lighting.FogEnd = 70
-				Lighting.FogStart = 20
-				Lighting.OutdoorAmbient = Color3.fromRGB(54, 58, 76)
+    connect(findPromptByParent("CustomPainting"), onTriggeredCustomPainting, "CustomPainting")
+    connect(findPromptByParent("Painting_Small"), onTriggeredPaintingSmall, "Painting_Small")
+    connect(findPromptByParent("Painting_VeryBig"), onTriggeredPaintingSmall, "Painting_VeryBig")
 
-				playSound("rbxassetid://9112775175", 0.7)
-				task.wait(20.6)
-				showCaption("Why is it so dark?")
+    if fogPart then fogPart.CanCollide = false; fogPart.Transparency = 1 end
+    if textPart then textPart.CanCollide = false; textPart.Transparency = 1 end
 
-				task.wait(21)
-				local latestRoomVal = ReplicatedStorage.GameData.LatestRoom
-				local connection
-				connection = latestRoomVal.Changed:Connect(function()
-					connection:Disconnect()
-					latestRoomVal.Changed:Wait()
-					local currentRoom = workspace.CurrentRooms:FindFirstChild(tostring(latestRoomVal.Value))
-					if currentRoom then
-						firesignal(ReplicatedStorage.Bricks.UseEventModule.OnClientEvent, "breakLights", currentRoom, 0.416, 60)
-					end
-				end)
-			end
-		end)
-	end
+    task.spawn(onTriggeredText)
+    task.spawn(function()
+        task.wait(2)
+        onTriggeredFog()
+    end)
 end
 
--- Spawner Logic
-local spawnedRooms = {}
-
-local function processRoom(room)
-	if spawnedRooms[room] then return end
-	task.wait(0.5)
-
-	local hasTable = room:FindFirstChild("Table", true)
-	local fakeDoorModel = room:FindFirstChild("FakeDoor_Hotel", true)
-
-	if hasTable and fakeDoorModel then
-		spawnedRooms[room] = true
-		local doorPart = fakeDoorModel:FindFirstChild("FakeDoor") or fakeDoorModel.PrimaryPart
-		if not doorPart then return end
-
-		local targetCFrame = doorPart.CFrame
-
-		-- 1. Spawn StorageDoor
-		local storageDoor = loadGitHubAsset(URLS.StorageDoor)
-		if storageDoor then
-			storageDoor.Parent = room
-			storageDoor:PivotTo(targetCFrame)
-		end
-
-		-- 2. Spawn CharredRoom inside the room so prompts can find it
-		local charredRoom = loadGitHubAsset(URLS.CharredRoom)
-		if charredRoom then
-			charredRoom.Name = "CharredRoom"
-			charredRoom.Parent = room
-			charredRoom:PivotTo(targetCFrame)
-			setupCharredRoomPrompts(charredRoom)
-		end
-
-		-- 3. Remove original FakeDoor_Hotel
-		fakeDoorModel:Destroy()
-	end
-end
-
-for _, room in ipairs(workspace.CurrentRooms:GetChildren()) do
-	task.spawn(processRoom, room)
-end
-
-workspace.CurrentRooms.ChildAdded:Connect(processRoom)
-
---- Finnaly load the him entity very scary
-task.wait(30)
-loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Random-stuff/refs/heads/main/Storage%20room/Him%20entity"))()
+SetupRoomAndInteractions()
