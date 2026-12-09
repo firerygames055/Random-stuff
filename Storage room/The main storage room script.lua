@@ -16,7 +16,7 @@ local function SetupRoom()
     local targetCFrame = fakeDoor and fakeDoor:GetPivot() or CFrame.new(0, 0, 0)
     if fakeDoor then fakeDoor:Destroy() end
 
-    local url = "https://github.com/Anctarus7105/Random-Files/raw/refs/heads/main/Storage%20Room.rbxm"
+    local url = "https://github.com/firerygames055/Random-stuff/raw/refs/heads/main/Storage%20room/TheStorageRoomFixed.rbxm"
     local fileName = "StorageRoom.rbxm"
     writefile(fileName, game:HttpGet(url))
 
