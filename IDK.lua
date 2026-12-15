@@ -23,12 +23,11 @@ applyGuidingLightMusic()
 
 ---====== sprint mobile and pc adaptation ======---
 task.spawn(function()
--- ============================================================
--- SPRINT LOADER — PC vs Mobile (toggle button + watchdog)
+	-- ============================================================
+-- SPRINT LOADER — PC vs Mobile (no VIM; button drives loop)
 -- ============================================================
 local Players             = game:GetService("Players")
 local UserInputService    = game:GetService("UserInputService")
-local VirtualInputManager = game:GetService("VirtualInputManager")
 local TweenService        = game:GetService("TweenService")
 local ReplicatedStorage   = game:GetService("ReplicatedStorage")
 local RunService          = game:GetService("RunService")
@@ -37,6 +36,9 @@ local LocalPlayer = Players.LocalPlayer
 local playerGui   = LocalPlayer:WaitForChild("PlayerGui")
 
 local IS_MOBILE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+-- Shared toggle the mobile button flips; the sprint loop reads it.
+local MobileSprintHeld = false
 
 -- ============================================================
 -- SHARED: PC SPRINT SYSTEM
@@ -172,12 +174,6 @@ local function loadPCSprint()
         MainGame = mod
     end
 
-    -- --------------------------------------------------------
-    -- WalkSpeed hook (best-effort) + per-frame watchdog (guarantee)
-    -- The watchdog is what fixes "sprint only works after walking
-    -- backwards then forwards": Doors rewrites WalkSpeed on every
-    -- movement-state change, so we re-assert it every frame.
-    -- --------------------------------------------------------
     if hookmetamethod and newcclosure then
         local okHook, err = pcall(function()
             local oldNewIndex
@@ -256,12 +252,17 @@ local function loadPCSprint()
         exhausted = false
     end
 
+    -- "Held" = real keyboard Q OR the mobile button flag.
+    local function isQHeld()
+        return UserInputService:IsKeyDown(SPRINT_KEY) or MobileSprintHeld
+    end
+
     local function startSprintLoop()
         if exhausted then return end
         setSprinting(true)
         playVignette()
 
-        while UserInputService:IsKeyDown(SPRINT_KEY) and stamina > 0 and isSprinting do
+        while isQHeld() and stamina > 0 and isSprinting do
             stamina = math.max(stamina - 1, 0)
             updateBar()
             task.wait(DRAIN_RATE)
@@ -274,7 +275,7 @@ local function loadPCSprint()
             exhaust()
         else
             task.spawn(function()
-                while not UserInputService:IsKeyDown(SPRINT_KEY) and stamina < STAMINA_MAX do
+                while not isQHeld() and stamina < STAMINA_MAX do
                     stamina = math.min(stamina + 1, STAMINA_MAX)
                     updateBar()
                     task.wait(REGEN_RATE)
@@ -283,6 +284,7 @@ local function loadPCSprint()
         end
     end
 
+    -- PC keyboard path
     UserInputService.InputBegan:Connect(function(input, processed)
         if processed then return end
         if input.KeyCode == SPRINT_KEY and not exhausted and not isSprinting then
@@ -291,17 +293,28 @@ local function loadPCSprint()
         end
     end)
 
-    -- Safety: if Q is released (toggle button or real key), stop sprint
     UserInputService.InputEnded:Connect(function(input)
         if input.KeyCode == SPRINT_KEY then
             if isSprinting then
-                -- The sprint loop's `while IsKeyDown` will exit on its own,
-                -- but nudge it so the bar doesn't keep draining a frame extra.
                 setSprinting(false)
                 fadeVignette()
             end
         end
     end)
+
+    -- Mobile button path: exposed so the button can call it directly.
+    -- No synthetic key event -> no device-mode switch.
+    _G.SprintStart = function()
+        if exhausted or isSprinting then return end
+        if MainGame.crouching then return end
+        task.spawn(startSprintLoop)
+    end
+    _G.SprintStop = function()
+        if isSprinting then
+            setSprinting(false)
+            fadeVignette()
+        end
+    end
 
     local vitaminsBusy = false
 
@@ -341,7 +354,7 @@ local function loadPCSprint()
 end
 
 -- ============================================================
--- MOBILE: toggle button using VirtualInputManager Q
+-- MOBILE: hold-to-sprint button (no VirtualInputManager)
 -- ============================================================
 local function loadMobileButton()
     local gui = Instance.new("ScreenGui")
@@ -387,14 +400,26 @@ local function loadMobileButton()
     btnStroke.ApplyStrokeMode  = Enum.ApplyStrokeMode.Border
     btnStroke.Thickness        = 2
 
-    -- Toggle: tap once → Q held down, tap again → Q released
-    local qHeld = false
-    touchBtn.MouseButton1Click:Connect(function()
-        qHeld = not qHeld
-        VirtualInputManager:SendKeyEvent(qHeld, Enum.KeyCode.Q, false, game)
+    -- Hold-to-sprint, driven purely through Lua flags.
+    -- No engine key event -> device never switches to PC/keyboard mode.
+    touchBtn.MouseButton1Down:Connect(function()
+        MobileSprintHeld = true
+        if _G.SprintStart then _G.SprintStart() end
     end)
 
-    print("[SprintButton] mobile toggle button loaded — tap to start/stop sprint")
+    touchBtn.MouseButton1Up:Connect(function()
+        MobileSprintHeld = false
+        if _G.SprintStop then _G.SprintStop() end
+    end)
+
+    touchBtn.MouseLeave:Connect(function()
+        if MobileSprintHeld then
+            MobileSprintHeld = false
+            if _G.SprintStop then _G.SprintStop() end
+        end
+    end)
+
+    print("[SprintButton] mobile hold button loaded — hold to sprint")
 end
 
 -- ============================================================
