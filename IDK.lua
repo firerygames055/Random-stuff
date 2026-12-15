@@ -22,25 +22,21 @@ end
 applyGuidingLightMusic()
 
 ---====== sprint mobile and pc adaptation ======---
+task.spawn(function()
 -- ============================================================
--- SPRINT LOADER — PC vs Mobile dispatcher (v2)
--- Button calls sprint functions directly (no SendKeyEvent)
+-- SPRINT LOADER — PC vs Mobile (toggle button + watchdog)
 -- ============================================================
-local Players           = game:GetService("Players")
-local UserInputService  = game:GetService("UserInputService")
-local TweenService      = game:GetService("TweenService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players             = game:GetService("Players")
+local UserInputService    = game:GetService("UserInputService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local TweenService        = game:GetService("TweenService")
+local ReplicatedStorage   = game:GetService("ReplicatedStorage")
+local RunService          = game:GetService("RunService")
 
 local LocalPlayer = Players.LocalPlayer
 local playerGui   = LocalPlayer:WaitForChild("PlayerGui")
 
 local IS_MOBILE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-
--- Shared API the button will call into
-local SprintAPI = {
-    startSprint = nil,   -- called on button press
-    stopSprint  = nil,   -- called on button release
-}
 
 -- ============================================================
 -- SHARED: PC SPRINT SYSTEM
@@ -176,21 +172,45 @@ local function loadPCSprint()
         MainGame = mod
     end
 
+    -- --------------------------------------------------------
+    -- WalkSpeed hook (best-effort) + per-frame watchdog (guarantee)
+    -- The watchdog is what fixes "sprint only works after walking
+    -- backwards then forwards": Doors rewrites WalkSpeed on every
+    -- movement-state change, so we re-assert it every frame.
+    -- --------------------------------------------------------
     if hookmetamethod and newcclosure then
-        local oldNewIndex
-        oldNewIndex = hookmetamethod(game, "__newindex", newcclosure(function(self, key, value)
-            if key == "WalkSpeed" then
-                if MainGame.chase then
-                    value = MainGame.crouching and CHASE_CROUCH or CHASE_SPEED
-                elseif MainGame.crouching then
-                    value = CROUCH_SPEED
-                else
-                    value = isSprinting and SPRINT_SPEED or WALK_SPEED
+        local okHook, err = pcall(function()
+            local oldNewIndex
+            oldNewIndex = hookmetamethod(game, "__newindex", newcclosure(function(self, key, value)
+                if key == "WalkSpeed" and self:IsA("Humanoid") then
+                    if MainGame.chase then
+                        value = MainGame.crouching and CHASE_CROUCH or CHASE_SPEED
+                    elseif MainGame.crouching then
+                        value = CROUCH_SPEED
+                    else
+                        value = isSprinting and SPRINT_SPEED or WALK_SPEED
+                    end
                 end
-            end
-            return oldNewIndex(self, key, value)
-        end))
+                return oldNewIndex(self, key, value)
+            end))
+        end)
+        if not okHook then
+            warn("[SprintBar] WalkSpeed hook failed:", err)
+        end
     end
+
+    RunService.RenderStepped:Connect(function()
+        if not humanoid or not humanoid.Parent then return end
+        if MainGame.chase then
+            humanoid.WalkSpeed = MainGame.crouching and CHASE_CROUCH or CHASE_SPEED
+        elseif MainGame.crouching then
+            humanoid.WalkSpeed = CROUCH_SPEED
+        elseif isSprinting then
+            humanoid.WalkSpeed = SPRINT_SPEED
+        else
+            humanoid.WalkSpeed = WALK_SPEED
+        end
+    end)
 
     local function updateBar()
         fill.Size = UDim2.new(stamina / STAMINA_MAX, 0, 1, 0)
@@ -236,16 +256,12 @@ local function loadPCSprint()
         exhausted = false
     end
 
-    -- --------------------------------------------------------
-    -- Sprint loop parameterised by a "isHeld" callback so both
-    -- keyboard Q and the mobile button can drive it.
-    -- --------------------------------------------------------
-    local function startSprintLoop(isHeld)
+    local function startSprintLoop()
         if exhausted then return end
         setSprinting(true)
         playVignette()
 
-        while isHeld() and stamina > 0 and isSprinting do
+        while UserInputService:IsKeyDown(SPRINT_KEY) and stamina > 0 and isSprinting do
             stamina = math.max(stamina - 1, 0)
             updateBar()
             task.wait(DRAIN_RATE)
@@ -258,7 +274,7 @@ local function loadPCSprint()
             exhaust()
         else
             task.spawn(function()
-                while not isHeld() and stamina < STAMINA_MAX do
+                while not UserInputService:IsKeyDown(SPRINT_KEY) and stamina < STAMINA_MAX do
                     stamina = math.min(stamina + 1, STAMINA_MAX)
                     updateBar()
                     task.wait(REGEN_RATE)
@@ -267,33 +283,25 @@ local function loadPCSprint()
         end
     end
 
-    -- Keyboard Q path
     UserInputService.InputBegan:Connect(function(input, processed)
         if processed then return end
         if input.KeyCode == SPRINT_KEY and not exhausted and not isSprinting then
             if MainGame.crouching then return end
-            task.spawn(function()
-                startSprintLoop(function()
-                    return UserInputService:IsKeyDown(SPRINT_KEY)
-                end)
-            end)
+            task.spawn(startSprintLoop)
         end
     end)
 
-    -- Mobile button path — controlled by a flag the button toggles
-    local buttonHeld = false
-    SprintAPI.startSprint = function()
-        if buttonHeld then return end
-        buttonHeld = true
-        if exhausted or isSprinting then return end
-        if MainGame.crouching then return end
-        task.spawn(function()
-            startSprintLoop(function() return buttonHeld end)
-        end)
-    end
-    SprintAPI.stopSprint = function()
-        buttonHeld = false
-    end
+    -- Safety: if Q is released (toggle button or real key), stop sprint
+    UserInputService.InputEnded:Connect(function(input)
+        if input.KeyCode == SPRINT_KEY then
+            if isSprinting then
+                -- The sprint loop's `while IsKeyDown` will exit on its own,
+                -- but nudge it so the bar doesn't keep draining a frame extra.
+                setSprinting(false)
+                fadeVignette()
+            end
+        end
+    end)
 
     local vitaminsBusy = false
 
@@ -333,7 +341,7 @@ local function loadPCSprint()
 end
 
 -- ============================================================
--- MOBILE: hold-to-sprint button (calls SprintAPI directly)
+-- MOBILE: toggle button using VirtualInputManager Q
 -- ============================================================
 local function loadMobileButton()
     local gui = Instance.new("ScreenGui")
@@ -379,25 +387,14 @@ local function loadMobileButton()
     btnStroke.ApplyStrokeMode  = Enum.ApplyStrokeMode.Border
     btnStroke.Thickness        = 2
 
-    touchBtn.MouseButton1Down:Connect(function()
-        if SprintAPI.startSprint then
-            SprintAPI.startSprint()
-        end
+    -- Toggle: tap once → Q held down, tap again → Q released
+    local qHeld = false
+    touchBtn.MouseButton1Click:Connect(function()
+        qHeld = not qHeld
+        VirtualInputManager:SendKeyEvent(qHeld, Enum.KeyCode.Q, false, game)
     end)
 
-    touchBtn.MouseButton1Up:Connect(function()
-        if SprintAPI.stopSprint then
-            SprintAPI.stopSprint()
-        end
-    end)
-
-    touchBtn.MouseLeave:Connect(function()
-        if SprintAPI.stopSprint then
-            SprintAPI.stopSprint()
-        end
-    end)
-
-    print("[SprintButton] mobile button loaded — hold to sprint")
+    print("[SprintButton] mobile toggle button loaded — tap to start/stop sprint")
 end
 
 -- ============================================================
@@ -408,6 +405,8 @@ loadPCSprint()
 if IS_MOBILE then
     loadMobileButton()
 end
+end)
+
 ---====== new seek and chase music ======---
 task.spawn(function()
 local RunService = game:GetService("RunService")
