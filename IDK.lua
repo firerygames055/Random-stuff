@@ -23,21 +23,27 @@ applyGuidingLightMusic()
 
 ---====== sprint mobile and pc adaptation ======---
 -- ============================================================
--- SPRINT LOADER — PC vs Mobile dispatcher
+-- SPRINT LOADER — PC vs Mobile dispatcher (v2)
+-- Button calls sprint functions directly (no SendKeyEvent)
 -- ============================================================
-local Players          = game:GetService("Players")
-local UserInputService = game:GetService("UserInputService")
-local TweenService     = game:GetService("TweenService")
+local Players           = game:GetService("Players")
+local UserInputService  = game:GetService("UserInputService")
+local TweenService      = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LocalPlayer = Players.LocalPlayer
 local playerGui   = LocalPlayer:WaitForChild("PlayerGui")
 
--- Hybrid devices (touch + keyboard) are treated as PC so Q still works.
 local IS_MOBILE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
+-- Shared API the button will call into
+local SprintAPI = {
+    startSprint = nil,   -- called on button press
+    stopSprint  = nil,   -- called on button release
+}
+
 -- ============================================================
--- SHARED: PC SPRINT SYSTEM (verbatim from your PC branch)
+-- SHARED: PC SPRINT SYSTEM
 -- ============================================================
 local function loadPCSprint()
     local SPRINT_KEY        = Enum.KeyCode.Q
@@ -230,12 +236,16 @@ local function loadPCSprint()
         exhausted = false
     end
 
-    local function startSprintLoop()
+    -- --------------------------------------------------------
+    -- Sprint loop parameterised by a "isHeld" callback so both
+    -- keyboard Q and the mobile button can drive it.
+    -- --------------------------------------------------------
+    local function startSprintLoop(isHeld)
         if exhausted then return end
         setSprinting(true)
         playVignette()
 
-        while UserInputService:IsKeyDown(SPRINT_KEY) and stamina > 0 and isSprinting do
+        while isHeld() and stamina > 0 and isSprinting do
             stamina = math.max(stamina - 1, 0)
             updateBar()
             task.wait(DRAIN_RATE)
@@ -248,7 +258,7 @@ local function loadPCSprint()
             exhaust()
         else
             task.spawn(function()
-                while not UserInputService:IsKeyDown(SPRINT_KEY) and stamina < STAMINA_MAX do
+                while not isHeld() and stamina < STAMINA_MAX do
                     stamina = math.min(stamina + 1, STAMINA_MAX)
                     updateBar()
                     task.wait(REGEN_RATE)
@@ -257,13 +267,33 @@ local function loadPCSprint()
         end
     end
 
+    -- Keyboard Q path
     UserInputService.InputBegan:Connect(function(input, processed)
         if processed then return end
         if input.KeyCode == SPRINT_KEY and not exhausted and not isSprinting then
             if MainGame.crouching then return end
-            task.spawn(startSprintLoop)
+            task.spawn(function()
+                startSprintLoop(function()
+                    return UserInputService:IsKeyDown(SPRINT_KEY)
+                end)
+            end)
         end
     end)
+
+    -- Mobile button path — controlled by a flag the button toggles
+    local buttonHeld = false
+    SprintAPI.startSprint = function()
+        if buttonHeld then return end
+        buttonHeld = true
+        if exhausted or isSprinting then return end
+        if MainGame.crouching then return end
+        task.spawn(function()
+            startSprintLoop(function() return buttonHeld end)
+        end)
+    end
+    SprintAPI.stopSprint = function()
+        buttonHeld = false
+    end
 
     local vitaminsBusy = false
 
@@ -303,7 +333,7 @@ local function loadPCSprint()
 end
 
 -- ============================================================
--- MOBILE: Q-firing button (only loaded on mobile)
+-- MOBILE: hold-to-sprint button (calls SprintAPI directly)
 -- ============================================================
 local function loadMobileButton()
     local gui = Instance.new("ScreenGui")
@@ -349,33 +379,21 @@ local function loadMobileButton()
     btnStroke.ApplyStrokeMode  = Enum.ApplyStrokeMode.Border
     btnStroke.Thickness        = 2
 
-    -- Hold-to-sprint behavior: press = Q down, release = Q up
-    -- This keeps the PC loop's `IsKeyDown(Q)` true while held.
-    local held = false
-
-    local function sendQ(down)
-        pcall(function()
-            UserInputService:SendKeyEvent(Enum.KeyCode.Q, down)
-        end)
-    end
-
     touchBtn.MouseButton1Down:Connect(function()
-        if held then return end
-        held = true
-        sendQ(true)
+        if SprintAPI.startSprint then
+            SprintAPI.startSprint()
+        end
     end)
 
     touchBtn.MouseButton1Up:Connect(function()
-        if not held then return end
-        held = false
-        sendQ(false)
+        if SprintAPI.stopSprint then
+            SprintAPI.stopSprint()
+        end
     end)
 
-    -- Safety: if the finger drags off the button, release Q
     touchBtn.MouseLeave:Connect(function()
-        if held then
-            held = false
-            sendQ(false)
+        if SprintAPI.stopSprint then
+            SprintAPI.stopSprint()
         end
     end)
 
@@ -390,7 +408,6 @@ loadPCSprint()
 if IS_MOBILE then
     loadMobileButton()
 end
-    
 ---====== new seek and chase music ======---
 task.spawn(function()
 local RunService = game:GetService("RunService")
@@ -926,8 +943,8 @@ local RANDOM_CAPTIONS = {
     "Holy ####... Lois",
     "Do Not",
     "Extra help by realCat#3509",
-    "Fuck L_0 all my homies hate L_0",
-    "Who tf is joe???"
+    "Frick L_0 all my homies hate L_0",
+    "Who th is joe???"
 }
 
 caption(RANDOM_CAPTIONS[math.random(#RANDOM_CAPTIONS)])
