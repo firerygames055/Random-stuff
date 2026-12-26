@@ -1,9 +1,3 @@
---[[
-    Patched Screech Spawner (Latest Hotel Compatible)
-    Original by MuhXd / Cosmella-v
-    Fixed for Latest Hotel by removing Bricks remote & legacy ax_t/ay_t camera crashes
-]]--
-
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local ReSt = game:GetService("ReplicatedStorage")
