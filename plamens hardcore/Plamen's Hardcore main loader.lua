@@ -1,7 +1,4 @@
 ---====== Services ======---
-local function caption(text)
-    require(game.Players.LocalPlayer.PlayerGui.MainUI.Initiator.Main_Game).caption(text, true)
-end
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
@@ -30,15 +27,15 @@ end)
 
 ---====== Custom achievement and caption ======---
 task.spawn(function()
-local Achievements = loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Doors/Custom%20Achievements/Source.lua"))()
+local achievementGiver = loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Doors/Custom%20Achievements/Source.lua"))()
 
-Achievements.Get({
+achievementGiver({
     Title = "The Odds Are Against You",
     Desc = "Hardcore Mode has been activated.",
     Reason = "Good luck fellow player, " .. game.Players.LocalPlayer.Name .. ".",
     Image = "rbxassetid://11694388313",
 })
-caption("You feel a sinister force around you.")
+require(game.Players.LocalPlayer.PlayerGui.MainUI.Initiator.Main_Game).caption("You feel a sinister force around you.", true)
 end)
 
 ---====== Only let the script load at door 0 ======---
