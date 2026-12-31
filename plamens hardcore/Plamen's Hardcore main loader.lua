@@ -174,6 +174,9 @@ end)
 
 ---====== Nightmare eyes ======---
 task.spawn(function()
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
 local EYES_MODEL_ID = "rbxassetid://11687849511"
 local SPAWN_CHANCE = 15
 
@@ -209,16 +212,25 @@ ReplicatedStorage.GameData.LatestRoom.Changed:Connect(function()
                     end
                 end)
 
-                local nodes = currentRoom:FindFirstChild("Nodes") and currentRoom.Nodes:GetChildren() or {}
-                local midIndex = math.floor(#nodes / 2)
                 local targetCFrame
+                local pathNodes = currentRoom:FindFirstChild("PathfindNodes") and currentRoom.PathfindNodes:GetChildren() or {}
+                local legacyNodes = currentRoom:FindFirstChild("Nodes") and currentRoom.Nodes:GetChildren() or {}
 
-                if midIndex > 0 and nodes[midIndex] then
-                    targetCFrame = nodes[midIndex].CFrame
-                elseif currentRoom:FindFirstChild("Base") then
-                    targetCFrame = currentRoom.Base.CFrame
+                if #pathNodes > 0 then
+                    table.sort(pathNodes, function(a, b)
+                        return (tonumber(a.Name) or 0) < (tonumber(b.Name) or 0)
+                    end)
+                    local midNode = pathNodes[math.max(1, math.floor(#pathNodes / 2))]
+                    targetCFrame = midNode.CFrame
+                elseif #legacyNodes > 0 then
+                    local midNode = legacyNodes[math.max(1, math.floor(#legacyNodes / 2))]
+                    targetCFrame = midNode.CFrame
+                elseif currentRoom:FindFirstChild("RoomStart") and currentRoom:FindFirstChild("RoomEnd") then
+                    local midPos = (currentRoom.RoomStart.Position + currentRoom.RoomEnd.Position) / 2
+                    targetCFrame = CFrame.new(midPos)
                 else
-                    targetCFrame = currentRoom:GetPivot()
+                    local centerCFrame = currentRoom:GetBoundingBox()
+                    targetCFrame = centerCFrame
                 end
 
                 eyesModel.Name = "Eyes"
@@ -256,8 +268,11 @@ ReplicatedStorage.GameData.LatestRoom.Changed:Connect(function()
                                 playerStats.Total.DeathCause.Value = "Eyes"
                             end
 
-                            if getconnections and debug and debug.setupvalue then
-                                local connections = getconnections(ReplicatedStorage.Bricks.DeathHint.OnClientEvent)
+                            local remotes = ReplicatedStorage:FindFirstChild("RemotesFolder") or ReplicatedStorage:FindFirstChild("Bricks")
+                            local deathHint = remotes and remotes:FindFirstChild("DeathHint")
+
+                            if deathHint and getconnections and debug and debug.setupvalue then
+                                local connections = getconnections(deathHint.OnClientEvent)
                                 if connections[1] and connections[1].Function then
                                     debug.setupvalue(connections[1].Function, 1, {
                                         "You died to the Eyes...",
