@@ -182,9 +182,10 @@ local SPAWN_CHANCE = 15
 
 ReplicatedStorage.GameData.LatestRoom.Changed:Connect(function()
     local chance = math.random(1, SPAWN_CHANCE)
-    task.wait(1)
+    local roomNum = ReplicatedStorage.GameData.LatestRoom.Value
+    task.wait(0.5)
 
-    local currentRoom = workspace.CurrentRooms[ReplicatedStorage.GameData.LatestRoom.Value]
+    local currentRoom = workspace.CurrentRooms:FindFirstChild(tostring(roomNum))
     if not currentRoom then return end
 
     local isRushActive = workspace:FindFirstChild("RushMoving")
@@ -199,16 +200,20 @@ ReplicatedStorage.GameData.LatestRoom.Changed:Connect(function()
             local eyesModel = loadedObjects and loadedObjects[1]
 
             if eyesModel and not workspace:FindFirstChild("Eyes") then
-                local eyesActive = true
+                local corePart = eyesModel:IsA("BasePart") and eyesModel or eyesModel:FindFirstChildWhichIsA("BasePart", true)
+                if not corePart then return end
 
+                local eyesActive = true
                 local despawnConnection
-                despawnConnection = workspace.CurrentRooms.ChildAdded:Connect(function()
-                    eyesActive = false
-                    if eyesModel then
-                        eyesModel:Destroy()
-                    end
-                    if despawnConnection then
-                        despawnConnection:Disconnect()
+                despawnConnection = ReplicatedStorage.GameData.LatestRoom.Changed:Connect(function(newRoom)
+                    if newRoom > roomNum then
+                        eyesActive = false
+                        if eyesModel then
+                            eyesModel:Destroy()
+                        end
+                        if despawnConnection then
+                            despawnConnection:Disconnect()
+                        end
                     end
                 end)
 
@@ -234,17 +239,25 @@ ReplicatedStorage.GameData.LatestRoom.Changed:Connect(function()
                 end
 
                 eyesModel.Name = "Eyes"
-                eyesModel.CFrame = targetCFrame + Vector3.new(0, 7, 0)
+                local spawnCFrame = targetCFrame + Vector3.new(0, 7, 0)
+                if eyesModel:IsA("Model") then
+                    eyesModel:PivotTo(spawnCFrame)
+                else
+                    eyesModel.CFrame = spawnCFrame
+                end
                 eyesModel.Parent = workspace
 
-                if eyesModel:FindFirstChild("Ambience") then
-                    eyesModel.Ambience:Play()
+                local ambience = eyesModel:FindFirstChild("Ambience", true)
+                if ambience and ambience:IsA("Sound") then
+                    ambience:Play()
                 end
 
                 task.wait(0.5)
 
-                if eyesModel:FindFirstChild("Attachment") and eyesModel.Attachment:FindFirstChild("Eyes") then
-                    eyesModel.Attachment.Eyes.Enabled = true
+                for _, desc in ipairs(eyesModel:GetDescendants()) do
+                    if desc:IsA("ParticleEmitter") or desc:IsA("Light") or desc:IsA("BillboardGui") then
+                        desc.Enabled = true
+                    end
                 end
 
                 local localPlayer = Players.LocalPlayer
@@ -252,13 +265,14 @@ ReplicatedStorage.GameData.LatestRoom.Changed:Connect(function()
                 local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 
                 while eyesActive and eyesModel and eyesModel.Parent and humanoid and humanoid.Health > 0 do
-                    local _, isOnScreen = workspace.CurrentCamera:WorldToScreenPoint(eyesModel.Position)
+                    local _, isOnScreen = workspace.CurrentCamera:WorldToScreenPoint(corePart.Position)
 
                     if isOnScreen then
                         humanoid.Health = humanoid.Health - 20
 
-                        if eyesModel:FindFirstChild("Attack") then
-                            eyesModel.Attack:Play()
+                        local attackSound = eyesModel:FindFirstChild("Attack", true)
+                        if attackSound and attackSound:IsA("Sound") then
+                            attackSound:Play()
                         end
 
                         if humanoid.Health <= 0 then
